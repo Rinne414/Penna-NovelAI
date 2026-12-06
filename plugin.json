@@ -23,6 +23,15 @@
     { "key": "size", "label": { "zh": "尺寸", "zh-Hant": "尺寸", "en": "Size" }, "type": "choice",
       "options": ["832x1216", "1216x832", "1024x1024", "1024x1536", "1536x1024", "1472x1472",
                   "512x768", "768x512", "640x640"],
+      "optionLabels": {
+        "zh": ["竖 832×1216", "横 1216×832", "方 1024×1024", "大·竖 1024×1536", "大·横 1536×1024", "大·方 1472×1472",
+               "小·竖 512×768", "小·横 768×512", "小·方 640×640"],
+        "zh-Hant": ["直 832×1216", "橫 1216×832", "方 1024×1024", "大·直 1024×1536", "大·橫 1536×1024", "大·方 1472×1472",
+                    "小·直 512×768", "小·橫 768×512", "小·方 640×640"],
+        "en": ["Portrait 832×1216", "Landscape 1216×832", "Square 1024×1024", "Large portrait 1024×1536",
+               "Large landscape 1536×1024", "Large square 1472×1472", "Small portrait 512×768",
+               "Small landscape 768×512", "Small square 640×640"]
+      },
       "default": "832x1216" },
     { "key": "quality", "label": { "zh": "加质量词", "zh-Hant": "加品質詞", "en": "Add quality tags" }, "type": "bool", "default": true },
 
@@ -37,9 +46,17 @@
 
     { "key": "ref_image", "label": { "zh": "参考图", "zh-Hant": "參考圖", "en": "Reference image" }, "type": "image" },
     { "key": "ref_type", "label": { "zh": "参考内容", "zh-Hant": "參考內容", "en": "Reference" }, "type": "choice",
-      "options": ["character", "character&style"], "default": "character" },
-    { "key": "ref_strength", "label": { "zh": "强度", "zh-Hant": "強度", "en": "Strength" }, "type": "number", "min": 0, "max": 1, "default": 1 },
-    { "key": "ref_fidelity", "label": { "zh": "贴合度", "zh-Hant": "貼合度", "en": "Fidelity" }, "type": "number", "min": 0, "max": 1, "default": 1 },
+      "options": ["character", "style", "character&style", "costume"],
+      "optionLabels": {
+        "zh": ["角色", "风格", "角色+风格", "服装(V5)"],
+        "zh-Hant": ["角色", "風格", "角色+風格", "服裝(V5)"],
+        "en": ["Character", "Style", "Character & Style", "Outfit (V5)"]
+      },
+      "default": "character" },
+    { "key": "ref_same_outfit", "label": { "zh": "服装也照着(V5)", "zh-Hant": "服裝也照著(V5)", "en": "Prefer same outfit (V5)" },
+      "type": "bool", "default": true },
+    { "key": "ref_strength", "label": { "zh": "强度", "zh-Hant": "強度", "en": "Strength" }, "type": "number", "min": 0, "max": 5, "default": 1 },
+    { "key": "ref_fidelity", "label": { "zh": "贴合(V4.5)", "zh-Hant": "貼合(V4.5)", "en": "Fidelity (V4.5)" }, "type": "number", "min": 0, "max": 1, "default": 1 },
 
     { "key": "prefix", "label": { "zh": "前缀", "zh-Hant": "前綴", "en": "Prefix" }, "type": "string", "multiline": true, "default": "" },
     { "key": "suffix", "label": { "zh": "后缀", "zh-Hant": "後綴", "en": "Suffix" }, "type": "string", "multiline": true, "default": "" },
@@ -69,7 +86,7 @@
       { "label": { "zh": "固定前后缀", "zh-Hant": "固定前後綴", "en": "Fixed prefix & suffix" }, "settings": ["prefix", "suffix"] },
       { "label": { "zh": "角色提示词", "zh-Hant": "角色提示詞", "en": "Character prompts" }, "settings": ["characters", "auto_characters"] },
       { "label": { "zh": "精准参考", "zh-Hant": "精準參考", "en": "Precise reference" },
-        "settings": ["ref_image", "ref_type", "ref_strength", "ref_fidelity"] },
+        "settings": ["ref_image", "ref_type", "ref_same_outfit", "ref_strength", "ref_fidelity"] },
       { "label": { "zh": "采样", "zh-Hant": "取樣", "en": "Sampling" }, "settings": ["steps", "scale", "sampler", "seed", "cfg_rescale"] }
     ],
     "prompt": "出图用的是 NovelAI,它能给每个人物单独一段提示词。画面里有人物时,每个人物单独一段,段首标注写成【角色·人物名】,这段只写这个人物自己的外貌、服装、动作、表情;画面、场景、互动、光影、镜头写在别的段里。"

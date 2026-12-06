@@ -90,7 +90,10 @@ try:
     SUB['tier'] = 1
     assert status(24)['text'] == 'Anlas 10,500 · Tablet · 这张约 17 Anlas'
     assert status(25, ref_image='x.png')['text'].endswith('这张约 22 Anlas')
-    assert status(28, ref_image='x.png', model='V5 Full')['text'].endswith('这张约 26 Anlas · V5 免费额度用完了 · V5 不支持精准参考,这张不用参考图')
+    # V5 也有精准参考:额度用完后 26 + 参考图 5;V4.5 没有服装参考、V4 没有精准参考,不算那 5 点并说明。
+    assert status(28, ref_image='x.png', model='V5 Full')['text'].endswith('这张约 31 Anlas · V5 免费额度用完了')
+    assert status(29, ref_image='x.png', ref_type='costume')['text'].endswith('这张约 17 Anlas · 这个模型没有服装参考,这张不用参考图')
+    assert status(30, ref_image='x.png', model='V4 Full')['text'].endswith('这张约 17 Anlas · 这个模型没有精准参考,这张不用参考图')
     SUB['trainingStepsLeft'] = {'fixedTrainingStepsLeft': 3, 'purchasedTrainingSteps': 0}
     assert status(26)['warn'] is True
     r = rpc(27, 'tools/call', {'name': 'hook_backend_status', 'arguments': {'settings': {'token': 'pst-bad'}}})
@@ -192,9 +195,30 @@ try:
         assert board.size == (1024, 1536)
         assert params['director_reference_descriptions'][0]['caption']['base_caption'] == 'character&style'
         assert params['director_reference_secondary_strength_values'] == [0.2]
-        # V5 不支持精准参考:不带参考图照常出,状态行里说明,也不算那 5 点。
-        generate(15, prompt='x', settings={'token': 'pst-good', 'model': 'V5 Full', 'ref_image': ref})
-        assert not [k for k in seen[-1]['parameters'] if k.startswith('director_')]
+        assert params['director_reference_descriptions'][0] == {
+            'caption': {'base_caption': 'character&style', 'char_captions': []}, 'legacy_uc': False}
+
+        # V5:参考图裁成比例最接近的一档(300×600 → 704×1408),强度到 5,没有贴合度;
+        # 「服装也照着」开着时角色写成 character_mainoutfit,关掉时角色+风格写成 …_anyoutfit;服装是 costume。
+        def v5(mid, **more):
+            generate(mid, prompt='x', settings={'token': 'pst-good', 'model': 'V5 Full', 'ref_image': ref, **more})
+            p = seen[-1]['parameters']
+            return p, p['director_reference_descriptions'][0]['caption']['base_caption']
+
+        params, kind = v5(15, ref_strength=3, ref_fidelity=0.2)
+        assert Image.open(io.BytesIO(base64.b64decode(params['director_reference_images'][0]))).size == (704, 1408)
+        assert kind == 'character_mainoutfit' and params['director_reference_strength_values'] == [3]
+        assert params['director_reference_secondary_strength_values'] == [0]
+        assert v5(16, ref_same_outfit=False)[1] == 'character'
+        assert v5(17, ref_type='character&style')[1] == 'character&style'
+        assert v5(18, ref_type='character&style', ref_same_outfit=False)[1] == 'character&style_anyoutfit'
+        assert v5(19, ref_type='style')[1] == 'style' and v5(31, ref_type='costume')[1] == 'costume'
+        # V4.5 强度最多 1,没有服装参考(不带参考图照常出);V4 没有精准参考。
+        generate(32, prompt='x', settings={'token': 'pst-good', 'ref_image': ref, 'ref_strength': 3})
+        assert seen[-1]['parameters']['director_reference_strength_values'] == [1]
+        for more in ({'ref_type': 'costume'}, {'model': 'V4 Full'}):
+            generate(33, prompt='x', settings={'token': 'pst-good', 'ref_image': ref, **more})
+            assert not [k for k in seen[-1]['parameters'] if k.startswith('director_')]
     except ImportError:
         print('没装 Pillow,跳过精准参考', file=sys.stderr)
 

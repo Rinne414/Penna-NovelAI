@@ -238,10 +238,68 @@ def split_layout(prompt, width, height):
     return join(*base), chars
 
 
-def reference(s):
-    """精准参考:参考图按比例缩放、补边成 NovelAI 认的几种画布,再写成请求里的字段。"""
+# 精准参考(照 NovelAI 网页版的做法):
+# - 参考内容:character、style、character&style,V5 另有 costume(服装)。V5 上「服装也照着」关掉时,
+#   character&style 写成 character&style_anyoutfit;开着时 character 写成 character_mainoutfit。
+# - V4.5 把参考图按比例缩放、补黑边成三种画布之一,强度 0–1,有贴合度。
+# - V5 把参考图裁成比例最接近的一档(下面的 BUCKETS),强度 0–5,没有贴合度。
+REF_TYPES = {'character', 'style', 'character&style', 'costume'}
+BUCKETS = [(256, h) for h in range(4096, 3264, -64)] + [(320, h) for h in range(3264, 2688, -64)] + \
+          [(384, h) for h in range(2688, 2304, -64)] + [(448, h) for h in range(2304, 2048, -64)] + \
+          [(512, h) for h in range(2048, 1792, -64)] + [(576, 1792), (576, 1728), (576, 1664), (640, 1600), (640, 1536),
+                                                        (704, 1472), (704, 1408), (768, 1344), (768, 1280), (832, 1216),
+                                                        (896, 1152), (960, 1088), (1024, 1024)]
+BUCKETS += [(h, w) for w, h in reversed(BUCKETS[:-1])]
+
+
+def can_reference(model):
+    """这个模型有没有精准参考(V4.5 和 V5 有)。"""
+    return 'diffusion-5' in model or 'diffusion-4-5' in model
+
+
+def ref_kind(s, model):
+    """请求里写的参考内容;这个模型不支持这一种(V4.5 没有服装)返回 None。"""
+    kind = str(setting(s, 'ref_type', 'character'))
+    kind = kind if kind in REF_TYPES else 'character'
+    if 'diffusion-5' not in model:
+        return None if kind == 'costume' else kind
+    same = on(s, 'ref_same_outfit')
+    if kind == 'character':
+        return 'character_mainoutfit' if same else 'character'
+    if kind == 'character&style':
+        return 'character&style' if same else 'character&style_anyoutfit'
+    return kind
+
+
+def bucket(img):
+    """V5:裁成比例最接近的一档(先放大到盖满,再从正中裁)。"""
+    w, h = img.size
+    ratio = math.log(max(w, 1) / max(h, 1))
+    bw, bh = min(BUCKETS, key=lambda b: abs(ratio - math.log(b[0] / b[1])))
+    if (w, h) == (bw, bh):
+        return img
+    k = max(bw / w, bh / h)
+    rw, rh = max(math.floor(w * k + 0.5), bw), max(math.floor(h * k + 0.5), bh)
+    left, top = (rw - bw) // 2, (rh - bh) // 2
+    return img.resize((rw, rh), Image.LANCZOS).crop((left, top, left + bw, top + bh))
+
+
+def pad(img):
+    """V4.5:按比例缩放、补黑边成 NovelAI 认的三种画布之一。"""
+    w, h = img.size
+    canvas = (1024, 1536) if h > w else (1536, 1024) if w > h else (1472, 1472)
+    k = min(canvas[0] / w, canvas[1] / h)
+    img = img.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+    board = Image.new('RGB', canvas, (0, 0, 0))
+    board.paste(img, ((canvas[0] - img.width) // 2, (canvas[1] - img.height) // 2))
+    return board
+
+
+def reference(s, model):
+    """精准参考写成请求里的字段;没选参考图、或这个模型用不了这一种时是空的。"""
     path = str(setting(s, 'ref_image', '')).strip()
-    if not path:
+    kind = ref_kind(s, model) if can_reference(model) else None
+    if not path or kind is None:
         return {}
     if not os.path.isfile(path):
         raise RuntimeError(say('参考图找不到:', 'Reference image not found: ', '找不到參考圖:') + path)
@@ -249,23 +307,20 @@ def reference(s):
         raise RuntimeError(say('精准参考要先装 Pillow:pip install pillow',
                                'Precise reference needs Pillow: pip install pillow',
                                '精準參考要先裝 Pillow:pip install pillow'))
+    v5 = 'diffusion-5' in model
     img = Image.open(path).convert('RGB')
-    w, h = img.size
-    canvas = (1024, 1536) if h > w else (1536, 1024) if w > h else (1472, 1472)
-    k = min(canvas[0] / w, canvas[1] / h)
-    img = img.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
-    board = Image.new('RGB', canvas, (0, 0, 0))
-    board.paste(img, ((canvas[0] - img.width) // 2, (canvas[1] - img.height) // 2))
+    img = bucket(img) if v5 else pad(img)
     buf = io.BytesIO()
-    board.save(buf, 'PNG')
-    kind = 'character&style' if setting(s, 'ref_type', 'character') == 'character&style' else 'character'
+    img.save(buf, 'PNG')
+    strength = number(setting(s, 'ref_strength', 1), 1, 0, 5 if v5 else 1)
+    fidelity = 1 if v5 else number(setting(s, 'ref_fidelity', 1), 1, 0, 1)
     return {
         'director_reference_images': [base64.b64encode(buf.getvalue()).decode()],
         'director_reference_descriptions': [{'caption': {'base_caption': kind, 'char_captions': []},
-                                             'use_coords': False, 'use_order': False, 'legacy_uc': False}],
+                                             'legacy_uc': False}],
         'director_reference_information_extracted': [1],
-        'director_reference_strength_values': [number(setting(s, 'ref_strength', 1), 1, 0, 1)],
-        'director_reference_secondary_strength_values': [round(1 - number(setting(s, 'ref_fidelity', 1), 1, 0, 1), 3)],
+        'director_reference_strength_values': [strength],
+        'director_reference_secondary_strength_values': [round(1 - fidelity, 3)],
     }
 
 
@@ -309,7 +364,7 @@ def payload(prompt, width, height, s, draft=None):
     preset = UC_NAMES.get(preset, preset)
     preset = preset if preset in UC_ID else 'light'
     quality = on(s, 'quality')
-    text, chars = characters(prompt, width, height, s, draft, 22 if v5 else 6)
+    text, chars = characters(prompt, width, height, s, draft, 32 if v5 else 6)
     # 固定前后缀:每次出图都接上(画风、画师串这类)。
     text = join(clean(setting(s, 'prefix', '')), text, clean(setting(s, 'suffix', '')))
     if quality:
@@ -357,8 +412,7 @@ def payload(prompt, width, height, s, draft=None):
         'tag_hint_qt': 1 if quality else 0,
         'tag_hint_uc_preset': UC_HINT[preset],
     }
-    if not v5:
-        params.update(reference(s))                 # V5 不支持精准参考,带上会被拒
+    params.update(reference(s, model))
     params['negative_prompt' if negative else 'uc'] = negative
     if sampler == 'k_euler_ancestral':
         params['deliberate_euler_ancestral_bug'] = False
@@ -441,7 +495,7 @@ def hook_backend_status(settings=None, **_):
     steps = int(number(setting(s, 'steps', 23), 23, 1, 50))
     has_ref = bool(str(setting(s, 'ref_image', '')).strip())
     v5 = 'diffusion-5' in model
-    refs = 1 if has_ref and not v5 else 0
+    refs = 1 if has_ref and can_reference(model) and ref_kind(s, model) else 0
     price = cost(model, w, h, steps, refs, opus, bool(usage and usage.get('isNegative')))
     # 一项一颗小标签(items);text 是同样的内容连成一句,给还不认 items 的 Penna。
     # tone:good 是绿的(这张免费),warn 是红的(不够、不接、不支持)。
@@ -461,9 +515,11 @@ def hook_backend_status(settings=None, **_):
         items.append((say('V5 免费额度用完了', 'V5 free quota used up', 'V5 免費額度用完了'), 'warn')
                      if usage.get('isNegative')
                      else (say(f'V5 免费额度剩 {left}%', f'V5 free quota {left}% left', f'V5 免費額度剩 {left}%'), ''))
-    if has_ref and v5:
-        items.append((say('V5 不支持精准参考,这张不用参考图', 'V5 has no precise reference; the image is ignored',
-                          'V5 不支援精準參考,這張不用參考圖'), 'warn'))
+    if has_ref and not refs:
+        items.append((say('这个模型没有服装参考,这张不用参考图', 'No outfit reference on this model; the image is ignored',
+                          '這個模型沒有服裝參考,這張不用參考圖') if can_reference(model)
+                      else say('这个模型没有精准参考,这张不用参考图', 'No precise reference on this model; the image is ignored',
+                               '這個模型沒有精準參考,這張不用參考圖'), 'warn'))
     return {'text': ' · '.join(t for t, _ in items), 'warn': price is None or price > anlas,
             'items': [{'text': t, 'tone': tone} for t, tone in items]}
 

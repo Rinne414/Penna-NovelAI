@@ -29,7 +29,7 @@ Penna feedback and discussion group on QQ (Chinese): **1136061419**
 * **Negative prompt**: a negative preset plus your own negative prompt.
 * **Fixed prefix & suffix**: added around every prompt, handy for style or artist tags.
 * **Character prompts**: add characters by hand with a position (**AI's choice** or a 5×5 grid) and a switch to disable them for now; 【角色·Name】 sections in Agent drafts and character boxes in Regional Control become character prompts automatically.
-* **Precise reference**: one reference image for character, or character and style, with strength and fidelity (V4.5; V5 does not support it, so the image is ignored there).
+* **Precise reference**: one reference image used as Character, Style, Character & Style or Outfit, with strength (V4.5 and V5). Outfit and **Prefer same outfit** are V5 only; fidelity is V4.5 only.
 * **Sampling**: steps, prompt guidance, sampler, seed and CFG rescale.
 * **Encrypted token**: the Persistent API Token is stored in Penna's encrypted keys.dat.
 
@@ -71,7 +71,7 @@ Penna feedback and discussion group on QQ (Chinese): **1136061419**
 * See what an image costs: the estimate at the top of the panel follows size, steps and model
 * Keep a fixed style: put artist tags in the prefix under **Fixed prefix & suffix**
 * Two-character compositions: add two characters under **Character prompts** and pick left and right cells
-* Draw after a character sheet: choose it under **Precise reference** and pick character&style
+* Draw after a character sheet: choose it under **Precise reference** and pick Character & Style
 
 ### Test Instructions
 
