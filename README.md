@@ -18,6 +18,10 @@
 
 [Penna](https://github.com/storyAura/Penna) | [Penna 插件规范](https://github.com/storyAura/Penna/blob/dev/docs/plugin-spec.md) | [问题反馈](https://github.com/storyAura/Penna-NovelAI/issues)
 
+## 交流群
+
+Penna 反馈交流群(QQ 群):**1136061419**
+
 ## Features
 
 * **Anlas 与预计花费**:面板顶上显示 Anlas 余额、会员等级,以及按眼前设置出一张的预计花费;Opus 会员出 1024×1024 以内、28 步以内的图显示「这张免费」,V5 另显示用量条。

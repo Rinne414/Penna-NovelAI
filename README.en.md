@@ -18,6 +18,10 @@ An image backend plugin for [Penna](https://github.com/storyAura/Penna), a text-
 
 [Penna](https://github.com/storyAura/Penna) | [Penna plugin spec](https://github.com/storyAura/Penna/blob/dev/docs/plugin-spec.md) (Chinese) | [Issues](https://github.com/storyAura/Penna-NovelAI/issues)
 
+## Community
+
+Penna feedback and discussion group on QQ (Chinese): **1136061419**
+
 ## Features
 
 * **Anlas and estimated cost**: the top of the panel shows your Anlas balance, plan, and the estimated cost of one image with the current settings. Opus images up to 1024×1024 and 28 steps show as free; V5 also shows the usage bar.
