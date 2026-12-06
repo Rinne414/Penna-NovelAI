@@ -443,22 +443,29 @@ def hook_backend_status(settings=None, **_):
     v5 = 'diffusion-5' in model
     refs = 1 if has_ref and not v5 else 0
     price = cost(model, w, h, steps, refs, opus, bool(usage and usage.get('isNegative')))
-    parts = [f'Anlas {anlas:,}', TIERS.get(tier, '?') if sub.get('active') else say('未订阅', 'No plan', '未訂閱')]
+    # 一项一颗小标签(items);text 是同样的内容连成一句,给还不认 items 的 Penna。
+    # tone:good 是绿的(这张免费),warn 是红的(不够、不接、不支持)。
+    items = [(f'Anlas {anlas:,}', ''),
+             (TIERS.get(tier, '?') if sub.get('active') else say('未订阅', 'No plan', '未訂閱'), '')]
     if price is None:
-        parts.append(say('这张超过 140 Anlas,NovelAI 不接', 'Over 140 Anlas; NovelAI refuses it',
-                         '這張超過 140 Anlas,NovelAI 不接'))
+        items.append((say('这张超过 140 Anlas,NovelAI 不接', 'Over 140 Anlas; NovelAI refuses it',
+                          '這張超過 140 Anlas,NovelAI 不接'), 'warn'))
+    elif price == 0:
+        items.append((say('这张免费', 'This image is free', '這張免費'), 'good'))
     else:
-        parts.append(say('这张免费', 'This image is free', '這張免費') if price == 0
-                     else say(f'这张约 {price} Anlas', f'About {price} Anlas per image', f'這張約 {price} Anlas'))
+        items.append((say(f'这张约 {price} Anlas', f'About {price} Anlas per image', f'這張約 {price} Anlas'),
+                      'warn' if price > anlas else ''))
     if usage and v5:
         # usage.percent 是 Opus 的 V5 免费额度还剩百分之几(随时间回充);透支了(isNegative)这张照价扣 Anlas。
         left = max(0, round(number(usage.get('percent'), 0, -1000, 1000)))
-        parts.append(say('V5 免费额度用完了', 'V5 free quota used up', 'V5 免費額度用完了') if usage.get('isNegative')
-                     else say(f'V5 免费额度剩 {left}%', f'V5 free quota {left}% left', f'V5 免費額度剩 {left}%'))
+        items.append((say('V5 免费额度用完了', 'V5 free quota used up', 'V5 免費額度用完了'), 'warn')
+                     if usage.get('isNegative')
+                     else (say(f'V5 免费额度剩 {left}%', f'V5 free quota {left}% left', f'V5 免費額度剩 {left}%'), ''))
     if has_ref and v5:
-        parts.append(say('V5 不支持精准参考,这张不用参考图', 'V5 has no precise reference; the image is ignored',
-                         'V5 不支援精準參考,這張不用參考圖'))
-    return {'text': ' · '.join(parts), 'warn': price is None or price > anlas}
+        items.append((say('V5 不支持精准参考,这张不用参考图', 'V5 has no precise reference; the image is ignored',
+                          'V5 不支援精準參考,這張不用參考圖'), 'warn'))
+    return {'text': ' · '.join(t for t, _ in items), 'warn': price is None or price > anlas,
+            'items': [{'text': t, 'tone': tone} for t, tone in items]}
 
 
 def hook_generate(prompt='', width=None, height=None, settings=None, draft=None, **_):

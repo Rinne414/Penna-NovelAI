@@ -80,7 +80,9 @@ try:
     # Anlas:Opus 出 832×1216、23 步不要钱;超过 28 步要钱(832×1216、29 步 = 20);
     # V5 乘 1.5;用量条到负数后 V5 也要钱;精准参考加 5。
     got = status(20)
-    assert got == {'text': 'Anlas 10,500 · Opus · 这张免费', 'warn': False}, got
+    assert (got['text'], got['warn']) == ('Anlas 10,500 · Opus · 这张免费', False), got
+    assert got['items'] == [{'text': 'Anlas 10,500', 'tone': ''}, {'text': 'Opus', 'tone': ''},
+                            {'text': '这张免费', 'tone': 'good'}], got
     assert status(21, steps=29)['text'].endswith('这张约 20 Anlas'), status(21, steps=29)
     assert status(22, model='V5 Full')['text'] == 'Anlas 10,500 · Opus · 这张免费 · V5 免费额度剩 42%'
     SUB['usage']['isNegative'] = True
