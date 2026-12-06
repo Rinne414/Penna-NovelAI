@@ -44,19 +44,41 @@
     { "key": "auto_characters", "label": { "zh": "按成稿和区域控制自动拆角色", "zh-Hant": "按成稿和區域控制自動拆角色", "en": "Split characters from drafts and layouts" },
       "type": "bool", "default": true },
 
-    { "key": "ref_image", "label": { "zh": "参考图", "zh-Hant": "參考圖", "en": "Reference image" }, "type": "image" },
-    { "key": "ref_type", "label": { "zh": "参考内容", "zh-Hant": "參考內容", "en": "Reference" }, "type": "choice",
-      "options": ["character", "style", "character&style", "costume"],
-      "optionLabels": {
-        "zh": ["角色", "风格", "角色+风格", "服装(V5)"],
-        "zh-Hant": ["角色", "風格", "角色+風格", "服裝(V5)"],
-        "en": ["Character", "Style", "Character & Style", "Outfit (V5)"]
-      },
-      "default": "character" },
-    { "key": "ref_same_outfit", "label": { "zh": "服装也照着(V5)", "zh-Hant": "服裝也照著(V5)", "en": "Prefer same outfit (V5)" },
-      "type": "bool", "default": true },
-    { "key": "ref_strength", "label": { "zh": "强度", "zh-Hant": "強度", "en": "Strength" }, "type": "number", "min": 0, "max": 5, "default": 1 },
-    { "key": "ref_fidelity", "label": { "zh": "贴合(V4.5)", "zh-Hant": "貼合(V4.5)", "en": "Fidelity (V4.5)" }, "type": "number", "min": 0, "max": 1, "default": 1 },
+    { "key": "refs", "label": { "zh": "参考图", "zh-Hant": "參考圖", "en": "Reference" }, "type": "list", "toggle": true,
+      "when": { "model": ["V5 Full", "V5 Curated", "V4.5 Full", "V4.5 Curated"] },
+      "fields": [
+        { "key": "image", "label": { "zh": "图", "zh-Hant": "圖", "en": "Image" }, "type": "image" },
+        { "key": "type", "label": { "zh": "参考内容", "zh-Hant": "參考內容", "en": "Use as" }, "type": "choice",
+          "options": ["character", "style", "character&style", "costume"],
+          "optionLabels": {
+            "zh": ["角色", "风格", "角色+风格", "服装(V5)"],
+            "zh-Hant": ["角色", "風格", "角色+風格", "服裝(V5)"],
+            "en": ["Character", "Style", "Character & Style", "Outfit (V5)"]
+          },
+          "default": "character" },
+        { "key": "same_outfit", "label": { "zh": "服装也照着", "zh-Hant": "服裝也照著", "en": "Prefer same outfit" },
+          "type": "bool", "default": true, "when": { "model": ["V5 Full", "V5 Curated"] } },
+        { "key": "strength5", "label": { "zh": "强度", "zh-Hant": "強度", "en": "Strength" }, "type": "number",
+          "min": 0, "max": 5, "default": 1, "when": { "model": ["V5 Full", "V5 Curated"] } },
+        { "key": "strength", "label": { "zh": "强度", "zh-Hant": "強度", "en": "Strength" }, "type": "number",
+          "min": 0, "max": 1, "default": 1, "when": { "model": ["V4.5 Full", "V4.5 Curated"] } },
+        { "key": "fidelity", "label": { "zh": "贴合度", "zh-Hant": "貼合度", "en": "Fidelity" }, "type": "number",
+          "min": 0, "max": 1, "default": 1, "when": { "model": ["V4.5 Full", "V4.5 Curated"] } }
+      ] },
+    { "key": "vibes", "label": { "zh": "氛图", "zh-Hant": "氛圖", "en": "Vibe" }, "type": "list", "toggle": true,
+      "when": { "model": ["V4.5 Full", "V4.5 Curated", "V4 Full", "V4 Curated"] },
+      "fields": [
+        { "key": "image", "label": { "zh": "图", "zh-Hant": "圖", "en": "Image" }, "type": "image" },
+        { "key": "strength", "label": { "zh": "强度", "zh-Hant": "強度", "en": "Strength" }, "type": "number",
+          "min": 0, "max": 1, "default": 0.6 },
+        { "key": "info", "label": { "zh": "信息提取", "zh-Hant": "資訊提取", "en": "Information extracted" }, "type": "number",
+          "min": 0, "max": 1, "default": 0.7 }
+      ] },
+    { "key": "i2i_image", "label": { "zh": "底图", "zh-Hant": "底圖", "en": "Source image" }, "type": "image", "default": "" },
+    { "key": "i2i_strength", "label": { "zh": "重绘幅度", "zh-Hant": "重繪幅度", "en": "Strength" }, "type": "number",
+      "min": 0.01, "max": 0.99, "default": 0.7 },
+    { "key": "i2i_noise", "label": { "zh": "噪点", "zh-Hant": "雜訊", "en": "Noise" }, "type": "number",
+      "min": 0, "max": 0.99, "default": 0 },
 
     { "key": "prefix", "label": { "zh": "前缀", "zh-Hant": "前綴", "en": "Prefix" }, "type": "string", "multiline": true, "default": "" },
     { "key": "suffix", "label": { "zh": "后缀", "zh-Hant": "後綴", "en": "Suffix" }, "type": "string", "multiline": true, "default": "" },
@@ -85,8 +107,9 @@
       { "label": { "zh": "负面提示词", "zh-Hant": "負面提示詞", "en": "Negative prompt" }, "settings": ["uc_preset", "uc"] },
       { "label": { "zh": "固定前后缀", "zh-Hant": "固定前後綴", "en": "Fixed prefix & suffix" }, "settings": ["prefix", "suffix"] },
       { "label": { "zh": "角色提示词", "zh-Hant": "角色提示詞", "en": "Character prompts" }, "settings": ["characters", "auto_characters"] },
-      { "label": { "zh": "精准参考", "zh-Hant": "精準參考", "en": "Precise reference" },
-        "settings": ["ref_image", "ref_type", "ref_same_outfit", "ref_strength", "ref_fidelity"] },
+      { "label": { "zh": "精准参考", "zh-Hant": "精準參考", "en": "Precise reference" }, "settings": ["refs"] },
+      { "label": { "zh": "氛图转移", "zh-Hant": "氛圖轉移", "en": "Vibe transfer" }, "settings": ["vibes"] },
+      { "label": { "zh": "图生图", "zh-Hant": "圖生圖", "en": "Image to image" }, "settings": ["i2i_image", "i2i_strength", "i2i_noise"] },
       { "label": { "zh": "采样", "zh-Hant": "取樣", "en": "Sampling" }, "settings": ["steps", "scale", "sampler", "seed", "cfg_rescale"] }
     ],
     "prompt": "出图用的是 NovelAI,它能给每个人物单独一段提示词。画面里有人物时,每个人物单独一段,段首标注写成【角色·人物名】,这段只写这个人物自己的外貌、服装、动作、表情;画面、场景、互动、光影、镜头写在别的段里。"

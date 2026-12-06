@@ -29,7 +29,9 @@ Penna feedback and discussion group on QQ (Chinese): **1136061419**
 * **Negative prompt**: a negative preset plus your own negative prompt.
 * **Fixed prefix & suffix**: added around every prompt, handy for style or artist tags.
 * **Character prompts**: add characters by hand with a position (**AI's choice** or a 5×5 grid) and a switch to disable them for now; 【角色·Name】 sections in Agent drafts and character boxes in Regional Control become character prompts automatically.
-* **Precise reference**: one reference image used as Character, Style, Character & Style or Outfit, with strength (V4.5 and V5). Outfit and **Prefer same outfit** are V5 only; fidelity is V4.5 only.
+* **Precise reference** (V4.5, V5): several reference images, each with its own use (Character, Style, Character & Style, Outfit) and strength; drop images in or paste with Ctrl+V. Outfit and **Prefer same outfit** are V5 only; fidelity is V4.5 only.
+* **Vibe transfer** (V4, V4.5): several vibe images, each with strength and information extracted. An image is encoded the first time it is used (2 Anlas) and free afterwards. V5 has no vibe transfer; use a Style precise reference there. Vibe and precise reference cannot be combined.
+* **Image to image**: pick a source image and set strength and noise.
 * **Sampling**: steps, prompt guidance, sampler, seed and CFG rescale.
 * **Encrypted token**: the Persistent API Token is stored in Penna's encrypted keys.dat.
 
@@ -47,7 +49,7 @@ Penna feedback and discussion group on QQ (Chinese): **1136061419**
 ### Requirements
 
 * [Penna](https://github.com/storyAura/Penna) 1.0.5-261206-13-dev or later
-* Python 3 (`python` runs from the command line); Pillow as well for precise reference (`pip install pillow`)
+* Python 3 (`python` runs from the command line). Reference, vibe and source images need Pillow: if it is missing, the plugin downloads it from PyPI on first use (about 7 MB) into its own data folder and leaves your Python environment alone
 * A NovelAI Persistent API Token: novelai.net → User Settings → Account → Get Persistent API Token
 
 ### Setup Instructions
@@ -71,7 +73,9 @@ Penna feedback and discussion group on QQ (Chinese): **1136061419**
 * See what an image costs: the estimate at the top of the panel follows size, steps and model
 * Keep a fixed style: put artist tags in the prefix under **Fixed prefix & suffix**
 * Two-character compositions: add two characters under **Character prompts** and pick left and right cells
-* Draw after a character sheet: choose it under **Precise reference** and pick Character & Style
+* Draw after a character sheet: drop it into **Precise reference** and pick Character & Style
+* Change the outfit: on V5, drop in an outfit image as well and pick Outfit
+* Rework an image: choose it as the source under **Image to image**; lower strength stays closer to it
 
 ### Test Instructions
 
@@ -91,10 +95,14 @@ See [Releases](https://github.com/storyAura/Penna-NovelAI/releases). Plugins ins
    - The token lives only in the NovelAI card under **Settings → Experimental → Plugins**; the sidebar panel does not hold it.
 2. The plugin card says it cannot start
    - `python` must run on this PC; on Windows, tick **Add python.exe to PATH** when installing Python.
-3. Precise reference asks for Pillow
-   - Run `pip install pillow`, then click restart on the plugin card.
+3. "Reference images need Pillow and the automatic install failed"
+   - Usually PyPI is unreachable. Run `pip install pillow` in a terminal, then click restart on the plugin card.
 4. Why does Opus still spend Anlas?
-   - Images over 1024×1024 pixels or 28 steps, precise reference (5 per reference image), and V5 once the free quota is used up all cost Anlas.
+   - Images over 1024×1024 pixels or 28 steps, precise reference (5 per reference image), the first encoding of a vibe image (2 each), and V5 once the free quota is used up all cost Anlas.
+5. Vibe transfer, fidelity or the outfit switch is missing from the panel
+   - They only show on models that have them: vibe transfer on V4 and V4.5, fidelity on V4.5, the outfit switch on V5.
+6. A generation fails
+   - The error is shown on that job: what happened and what to do, with NovelAI's own words in brackets. When the account is generating on the website (429), the plugin waits a few seconds and retries twice.
 
 ## Contributing
 
