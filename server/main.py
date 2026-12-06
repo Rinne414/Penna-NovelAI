@@ -718,8 +718,9 @@ def hook_generate(prompt='', width=None, height=None, settings=None, draft=None,
         raise RuntimeError(say('在「设置 → 实验性功能 → 插件」的 NovelAI 卡片里填 Persistent API Token',
                                'Enter the Persistent API Token in the NovelAI card under Settings → Experimental → Plugins',
                                '在「設定 → 實驗性功能 → 外掛」的 NovelAI 卡片裡填 Persistent API Token'))
+    body = payload(prompt, width, height, s, draft, token)
     with _one:
-        data = post('/ai/generate-image', payload(prompt, width, height, s, draft, token), token, 240)
+        data = post('/ai/generate-image', body, token, 240)
     # 回来的是一个 zip,里面是 image_0.png。
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -730,7 +731,8 @@ def hook_generate(prompt='', width=None, height=None, settings=None, draft=None,
     os.makedirs(OUT, exist_ok=True)
     paths = []
     for i, img in enumerate(images):
-        path = os.path.join(OUT, f'novelai-{time.strftime("%Y%m%d-%H%M%S")}-{i}.png')
+        # 文件名带种子:想照着某一张只改一项参数再比较时,把它填进「种子」。
+        path = os.path.join(OUT, f'novelai-{time.strftime("%Y%m%d-%H%M%S")}-s{body["parameters"]["seed"]}-{i}.png')
         with open(path, 'wb') as f:
             f.write(img)
         paths.append(path)
