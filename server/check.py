@@ -82,12 +82,13 @@ try:
     got = status(20)
     assert got == {'text': 'Anlas 10,500 · Opus · 这张免费', 'warn': False}, got
     assert status(21, steps=29)['text'].endswith('这张约 20 Anlas'), status(21, steps=29)
-    assert status(22, model='V5 Full')['text'] == 'Anlas 10,500 · Opus · 这张免费 · V5 用量 42%'
+    assert status(22, model='V5 Full')['text'] == 'Anlas 10,500 · Opus · 这张免费 · V5 免费额度剩 42%'
     SUB['usage']['isNegative'] = True
     assert '这张约 26 Anlas' in status(23, model='V5 Full')['text']
     SUB['tier'] = 1
     assert status(24)['text'] == 'Anlas 10,500 · Tablet · 这张约 17 Anlas'
     assert status(25, ref_image='x.png')['text'].endswith('这张约 22 Anlas')
+    assert status(28, ref_image='x.png', model='V5 Full')['text'].endswith('这张约 26 Anlas · V5 免费额度用完了 · V5 不支持精准参考,这张不用参考图')
     SUB['trainingStepsLeft'] = {'fixedTrainingStepsLeft': 3, 'purchasedTrainingSteps': 0}
     assert status(26)['warn'] is True
     r = rpc(27, 'tools/call', {'name': 'hook_backend_status', 'arguments': {'settings': {'token': 'pst-bad'}}})
@@ -100,15 +101,36 @@ try:
     assert open(path, 'rb').read() == PNG and path.startswith(data)
     params = seen[-1]['parameters']
     assert seen[-1]['model'] == 'nai-diffusion-4-5-full' and seen[-1]['action'] == 'generate'
-    assert (params['width'], params['height'], params['steps'], params['ucPreset']) == (1216, 832, 28, 0)
-    assert params['v4_prompt']['caption']['base_caption'] == '1girl, very aesthetic, masterpiece, no text'
-    assert 'worst quality' in params['v4_negative_prompt']['caption']['base_caption']
-    assert params['params_version'] == 3 and 'noise_schedule' not in params
+    assert (params['width'], params['height'], params['steps'], params['ucPresetId']) == (1216, 832, 28, 'heavy')
+    # 质量词和负面预设每个模型一套:V4.5 Full 的质量词带 location。
+    assert params['v4_prompt']['caption']['base_caption'] == '1girl, location, very aesthetic, masterpiece, no text'
+    negative = params['v4_negative_prompt']
+    assert 'dithering' in negative['caption']['base_caption'] and params['negative_prompt'] == negative['caption']['base_caption']
+    # 字段照网页版:负面那一块只带 legacy_uc;Euler Ancestral 不带那个旧 bug。
+    assert negative['legacy_uc'] is False and 'use_coords' not in negative and 'use_order' not in negative
+    assert params['params_version'] == 4 and params['noise_schedule'] == 'karras'
+    assert params['deliberate_euler_ancestral_bug'] is False and params['prefer_brownian'] is True
+    assert (params['qualityPresetId'], params['tag_hint_qt'], params['tag_hint_uc_preset']) == ('standard', 1, 2)
+    assert 'ucPreset' not in params and 'qualityToggle' not in params and params['characterPrompts'] == []
+
+    # V4 Full 的轻量负面预设和 V4.5 不是同一套;别的采样器不带 Euler Ancestral 那两项;负面空着发 uc。
+    generate(12, prompt='1girl', settings={'token': 'pst-good', 'model': 'V4 Full', 'sampler': 'Euler',
+                                           'uc_preset': 'none', 'quality': False})
+    params = seen[-1]['parameters']
+    assert params['uc'] == '' and 'negative_prompt' not in params and 'prefer_brownian' not in params
+    assert (params['qualityPresetId'], params['tag_hint_qt'], params['tag_hint_uc_preset']) == ('none', 0, 0)
+    generate(13, prompt='1girl', settings={'token': 'pst-good', 'model': 'V4 Full', 'uc_preset': 'Light',
+                                           'sampler': 'DPM++ 2M'})
+    params = seen[-1]['parameters']
+    assert params['negative_prompt'] == 'blurry, lowres, error, worst quality, bad quality, jpeg artifacts, very displeasing'
+    assert params['sampler'] == 'k_dpmpp_2m' and params['ucPresetId'] == 'light'
+    assert params['v4_prompt']['caption']['base_caption'] == '1girl, no text, best quality, very aesthetic, absurdres'
 
     # 面板上的模型名换成接口名;固定前后缀接在两头、质量词之前。
     generate(11, prompt='1girl', settings={'token': 'pst-good', 'model': 'V5 Curated', 'prefix': 'artist:abc',
                                            'suffix': 'flat color'})
     assert seen[-1]['model'] == 'nai-diffusion-5-curated'
+    assert seen[-1]['parameters']['negative_prompt'].endswith('jpeg artifacts, 0::ai-generated::')
     assert seen[-1]['parameters']['v4_prompt']['caption']['base_caption'] ==         'artist:abc, 1girl, flat color, very aesthetic, masterpiece, no text'
 
     # Penna 给的尺寸(区域控制按画板)取 64 的倍数;LoRA 写法去掉;V5 带 karras。
@@ -130,6 +152,18 @@ try:
     assert v4['caption']['char_captions'][0]['centers'] == [{'x': 0.1, 'y': 0.9}] and v4['use_coords']
     neg = seen[-1]['parameters']['v4_negative_prompt']['caption']['char_captions']
     assert [c['char_caption'] for c in neg] == ['tail', '', '']
+    # 没指定位置的角色也带一个位置(画面正中);空着 NovelAI 不接。
+    mid = [{'x': 0.5, 'y': 0.5}]
+    assert [c['centers'] for c in v4['caption']['char_captions'][1:]] == [mid, mid]
+    assert [c['centers'] for c in neg] == [[{'x': 0.1, 'y': 0.9}], mid, mid]
+    assert seen[-1]['parameters']['characterPrompts'][0] == {
+        'prompt': 'cat girl', 'uc': 'tail', 'center': {'x': 0.1, 'y': 0.9}, 'enabled': True}
+    assert seen[-1]['parameters']['use_coords'] is True
+
+    # 全是自动拆出来的角色(没人指定位置):use_coords 关着,位置照样有。
+    generate(14, prompt='ignored', draft='【画面】classroom\n【角色·Alice】1girl', settings={'token': 'pst-good', 'model': 'V5 Full'})
+    v4 = seen[-1]['parameters']['v4_prompt']
+    assert v4['use_coords'] is False and v4['caption']['char_captions'][0]['centers'] == mid
 
     # 区域控制的布局 JSON:人物框是角色、框中心是位置;关掉自动拆时人物描述并进整体,不发 JSON。
     layout = json.dumps({'summary': {'caption': 'a park'}, 'items': [
@@ -156,6 +190,9 @@ try:
         assert board.size == (1024, 1536)
         assert params['director_reference_descriptions'][0]['caption']['base_caption'] == 'character&style'
         assert params['director_reference_secondary_strength_values'] == [0.2]
+        # V5 不支持精准参考:不带参考图照常出,状态行里说明,也不算那 5 点。
+        generate(15, prompt='x', settings={'token': 'pst-good', 'model': 'V5 Full', 'ref_image': ref})
+        assert not [k for k in seen[-1]['parameters'] if k.startswith('director_')]
     except ImportError:
         print('没装 Pillow,跳过精准参考', file=sys.stderr)
 

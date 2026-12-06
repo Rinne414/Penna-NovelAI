@@ -16,46 +16,48 @@
   "permissions": ["image.backend"],
 
   "settings": [
-    { "key": "token", "label": { "zh": "Persistent API Token", "en": "Persistent API Token" }, "type": "secret" },
-    { "key": "model", "label": { "zh": "模型", "en": "Model" }, "type": "choice",
+    { "key": "token", "label": { "zh": "Persistent API Token", "zh-Hant": "Persistent API Token", "en": "Persistent API Token" }, "type": "secret" },
+    { "key": "model", "label": { "zh": "模型", "zh-Hant": "模型", "en": "Model" }, "type": "choice",
       "options": ["V5 Full", "V5 Curated", "V4.5 Full", "V4.5 Curated", "V4 Full", "V4 Curated"],
       "default": "V4.5 Full" },
-    { "key": "size", "label": { "zh": "尺寸", "en": "Size" }, "type": "choice",
-      "options": ["832x1216", "1216x832", "1024x1024"], "default": "832x1216" },
-    { "key": "quality", "label": { "zh": "加质量词", "en": "Add quality tags" }, "type": "bool", "default": true },
+    { "key": "size", "label": { "zh": "尺寸", "zh-Hant": "尺寸", "en": "Size" }, "type": "choice",
+      "options": ["832x1216", "1216x832", "1024x1024", "1024x1536", "1536x1024", "1472x1472",
+                  "512x768", "768x512", "640x640"],
+      "default": "832x1216" },
+    { "key": "quality", "label": { "zh": "加质量词", "zh-Hant": "加品質詞", "en": "Add quality tags" }, "type": "bool", "default": true },
 
-    { "key": "characters", "label": { "zh": "角色", "en": "Character" }, "type": "list", "toggle": true,
+    { "key": "characters", "label": { "zh": "角色", "zh-Hant": "角色", "en": "Character" }, "type": "list", "toggle": true,
       "fields": [
-        { "key": "prompt", "label": { "zh": "提示词", "en": "Prompt" }, "type": "string", "multiline": true },
-        { "key": "negative", "label": { "zh": "负面", "en": "Negative" }, "type": "string" },
-        { "key": "position", "label": { "zh": "位置", "en": "Position" }, "type": "position" }
+        { "key": "prompt", "label": { "zh": "提示词", "zh-Hant": "提示詞", "en": "Prompt" }, "type": "string", "multiline": true },
+        { "key": "negative", "label": { "zh": "负面", "zh-Hant": "負面", "en": "Negative" }, "type": "string" },
+        { "key": "position", "label": { "zh": "位置", "zh-Hant": "位置", "en": "Position" }, "type": "position" }
       ] },
-    { "key": "auto_characters", "label": { "zh": "按成稿和区域控制自动拆角色", "en": "Split characters from drafts and layouts" },
+    { "key": "auto_characters", "label": { "zh": "按成稿和区域控制自动拆角色", "zh-Hant": "按成稿和區域控制自動拆角色", "en": "Split characters from drafts and layouts" },
       "type": "bool", "default": true },
 
-    { "key": "ref_image", "label": { "zh": "参考图", "en": "Reference image" }, "type": "image" },
-    { "key": "ref_type", "label": { "zh": "参考内容", "en": "Reference" }, "type": "choice",
+    { "key": "ref_image", "label": { "zh": "参考图", "zh-Hant": "參考圖", "en": "Reference image" }, "type": "image" },
+    { "key": "ref_type", "label": { "zh": "参考内容", "zh-Hant": "參考內容", "en": "Reference" }, "type": "choice",
       "options": ["character", "character&style"], "default": "character" },
-    { "key": "ref_strength", "label": { "zh": "强度", "en": "Strength" }, "type": "number", "min": 0, "max": 1, "default": 1 },
-    { "key": "ref_fidelity", "label": { "zh": "贴合度", "en": "Fidelity" }, "type": "number", "min": 0, "max": 1, "default": 1 },
+    { "key": "ref_strength", "label": { "zh": "强度", "zh-Hant": "強度", "en": "Strength" }, "type": "number", "min": 0, "max": 1, "default": 1 },
+    { "key": "ref_fidelity", "label": { "zh": "贴合度", "zh-Hant": "貼合度", "en": "Fidelity" }, "type": "number", "min": 0, "max": 1, "default": 1 },
 
-    { "key": "prefix", "label": { "zh": "前缀", "en": "Prefix" }, "type": "string", "multiline": true, "default": "" },
-    { "key": "suffix", "label": { "zh": "后缀", "en": "Suffix" }, "type": "string", "multiline": true, "default": "" },
+    { "key": "prefix", "label": { "zh": "前缀", "zh-Hant": "前綴", "en": "Prefix" }, "type": "string", "multiline": true, "default": "" },
+    { "key": "suffix", "label": { "zh": "后缀", "zh-Hant": "後綴", "en": "Suffix" }, "type": "string", "multiline": true, "default": "" },
 
-    { "key": "uc_preset", "label": { "zh": "负面预设", "en": "Negative preset" }, "type": "choice",
-      "options": ["light", "strong", "human_focus", "furry_focus", "none"], "default": "light" },
-    { "key": "uc", "label": { "zh": "负面提示词", "en": "Negative prompt" }, "type": "string",
+    { "key": "uc_preset", "label": { "zh": "负面预设", "zh-Hant": "負面預設", "en": "Negative preset" }, "type": "choice",
+      "options": ["Light", "Heavy", "Human Focus", "Furry Focus", "None"], "default": "Light" },
+    { "key": "uc", "label": { "zh": "负面提示词", "zh-Hant": "負面提示詞", "en": "Negative prompt" }, "type": "string",
       "multiline": true, "default": "" },
 
-    { "key": "steps", "label": { "zh": "步数", "en": "Steps" }, "type": "number", "min": 1, "max": 50, "default": 23 },
-    { "key": "scale", "label": { "zh": "提示词相关度", "en": "Prompt guidance" }, "type": "number",
+    { "key": "steps", "label": { "zh": "步数", "zh-Hant": "步數", "en": "Steps" }, "type": "number", "min": 1, "max": 50, "default": 23 },
+    { "key": "scale", "label": { "zh": "提示词相关度", "zh-Hant": "提示詞相關度", "en": "Prompt guidance" }, "type": "number",
       "min": 0, "max": 10, "default": 5 },
-    { "key": "sampler", "label": { "zh": "采样器", "en": "Sampler" }, "type": "choice",
-      "options": ["k_euler_ancestral", "k_euler", "k_dpmpp_2m", "k_dpmpp_2s_ancestral", "k_dpmpp_sde"],
-      "default": "k_euler_ancestral" },
-    { "key": "seed", "label": { "zh": "种子(0 为随机)", "en": "Seed (0 = random)" }, "type": "number",
+    { "key": "sampler", "label": { "zh": "采样器", "zh-Hant": "取樣器", "en": "Sampler" }, "type": "choice",
+      "options": ["Euler Ancestral", "Euler", "DPM++ 2M", "DPM++ 2M SDE", "DPM++ 2S Ancestral", "DPM++ SDE"],
+      "default": "Euler Ancestral" },
+    { "key": "seed", "label": { "zh": "种子(0 为随机)", "zh-Hant": "種子(0 為隨機)", "en": "Seed (0 = random)" }, "type": "number",
       "min": 0, "max": 4294967295, "default": 0 },
-    { "key": "cfg_rescale", "label": { "zh": "CFG 回调", "en": "CFG rescale" }, "type": "number",
+    { "key": "cfg_rescale", "label": { "zh": "CFG 回调", "zh-Hant": "CFG 回調", "en": "CFG rescale" }, "type": "number",
       "min": 0, "max": 1, "default": 0 }
   ],
 
@@ -63,12 +65,12 @@
     "name": "NovelAI",
     "settings": ["model", "size", "quality"],
     "folds": [
-      { "label": { "zh": "负面提示词", "en": "Negative prompt" }, "settings": ["uc_preset", "uc"] },
-      { "label": { "zh": "固定前后缀", "en": "Fixed prefix & suffix" }, "settings": ["prefix", "suffix"] },
-      { "label": { "zh": "角色提示词", "en": "Character prompts" }, "settings": ["characters", "auto_characters"] },
-      { "label": { "zh": "精准参考", "en": "Precise reference" },
+      { "label": { "zh": "负面提示词", "zh-Hant": "負面提示詞", "en": "Negative prompt" }, "settings": ["uc_preset", "uc"] },
+      { "label": { "zh": "固定前后缀", "zh-Hant": "固定前後綴", "en": "Fixed prefix & suffix" }, "settings": ["prefix", "suffix"] },
+      { "label": { "zh": "角色提示词", "zh-Hant": "角色提示詞", "en": "Character prompts" }, "settings": ["characters", "auto_characters"] },
+      { "label": { "zh": "精准参考", "zh-Hant": "精準參考", "en": "Precise reference" },
         "settings": ["ref_image", "ref_type", "ref_strength", "ref_fidelity"] },
-      { "label": { "zh": "采样", "en": "Sampling" }, "settings": ["steps", "scale", "sampler", "seed", "cfg_rescale"] }
+      { "label": { "zh": "采样", "zh-Hant": "取樣", "en": "Sampling" }, "settings": ["steps", "scale", "sampler", "seed", "cfg_rescale"] }
     ],
     "prompt": "出图用的是 NovelAI,它能给每个人物单独一段提示词。画面里有人物时,每个人物单独一段,段首标注写成【角色·人物名】,这段只写这个人物自己的外貌、服装、动作、表情;画面、场景、互动、光影、镜头写在别的段里。"
   }

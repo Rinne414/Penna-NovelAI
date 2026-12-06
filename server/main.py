@@ -28,28 +28,91 @@ _mcp_out, sys.stdout = sys.stdout, sys.stderr
 
 # 测试时换成假的服务器(server/check.py)。
 BASE = os.environ.get('NAI_BASE_URL', 'https://image.novelai.net').rstrip('/')
-EN = os.environ.get('PENNA_LANG', 'zh') in ('en', 'ja')
+LANG = os.environ.get('PENNA_LANG', 'zh')
+EN = LANG in ('en', 'ja')
+HANT = LANG == 'zh-Hant'
 OUT = os.path.join(os.environ.get('PENNA_DATA_DIR') or os.path.dirname(os.path.abspath(__file__)), 'out')
 
-# 不想要的内容预设:网页版把这些词接在负面提示词后面,ucPreset 只是记一个编号(V4.5 的写法)。
-UC_INDEX = {'strong': 0, 'light': 1, 'furry_focus': 2, 'human_focus': 3, 'none': 4}
-UC_TAGS = {
-    'strong': 'lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, '
+# 不想要的内容预设和质量词每个模型一套(照 NovelAI 网页版;整理自 Aaalice233/Aaalice_NAI_Launcher 的对照表)。
+# 请求里另带预设的名字(ucPresetId)和编号提示(tag_hint_uc_preset),文字接在负面提示词后面。
+UC_ID = {'strong': 'heavy', 'light': 'light', 'furry_focus': 'furryFocus', 'human_focus': 'humanFocus', 'none': 'none'}
+UC_HINT = {'none': 0, 'strong': 2, 'light': 3, 'human_focus': 4, 'furry_focus': 5}
+_FURRY_45 = ('{worst quality}, distracting watermark, unfinished, bad quality, {widescreen}, upscale, {sequence}, '
+             '{{grandfathered content}}, blurred foreground, chromatic aberration, sketch, everyone, '
+             '[sketch background], simple, [flat colors], ych (character), outline, multiple scenes, '
+             '[[horror (theme)]], comic')
+_FURRY_4 = ('{{worst quality}}, [displeasing], {unusual pupils}, guide lines, {{unfinished}}, {bad}, url, artist name, '
+            '{{tall image}}, mosaic, {sketch page}, comic panel, impact (font), [dated], {logo}, ych, {what}, '
+            '{where is your god now}, {distorted text}, repeated text, {floating head}, {1994}, {widescreen}, '
+            'absolutely everyone, sequence, {compression artifacts}, hard translated, {cropped}, {commissioner name}, '
+            'unknown text, high contrast')
+_STRONG_45 = ('lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, '
               'very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, '
-              'too many watermarks, negative space, blank page',
-    'light': 'lowres, artistic error, scan artifacts, worst quality, bad quality, jpeg artifacts, multiple views, '
-             'very displeasing, too many watermarks, negative space, blank page',
-    'furry_focus': '{worst quality}, distracting watermark, unfinished, bad quality, {widescreen}, upscale, '
-                   '{sequence}, {{grandfathered content}}, blurred foreground, chromatic aberration, sketch, '
-                   'everyone, [sketch background], simple, [flat colors], ych (character), outline, '
-                   'multiple scenes, [[horror (theme)]], comic',
-    'human_focus': 'lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, '
-                   'very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, '
-                   'too many watermarks, negative space, blank page, @_@, mismatched pupils, glowing eyes, '
-                   'bad anatomy',
-    'none': '',
+              'too many watermarks, negative space, blank page')
+_HUMAN_45 = _STRONG_45 + ', @_@, mismatched pupils, glowing eyes, bad anatomy'
+UC_TAGS = {
+    'nai-diffusion-5': {
+        'strong': _STRONG_45,
+        'light': 'lowres, bad hands, bad anatomy, artistic error, sepia, white haze, worst quality, '
+                 'very displeasing, jpeg artifacts, 0::ai-generated::',
+        'furry_focus': _FURRY_45,
+        'human_focus': _HUMAN_45,
+    },
+    'nai-diffusion-4-5-full': {
+        'strong': _STRONG_45,
+        'light': 'lowres, artistic error, scan artifacts, worst quality, bad quality, jpeg artifacts, '
+                 'multiple views, very displeasing, too many watermarks, negative space, blank page',
+        'furry_focus': _FURRY_45,
+        'human_focus': _HUMAN_45,
+    },
+    'nai-diffusion-4-5-curated': {
+        'strong': 'blurry, lowres, upscaled, artistic error, film grain, scan artifacts, worst quality, bad quality, '
+                  'jpeg artifacts, very displeasing, chromatic aberration, halftone, multiple views, logo, '
+                  'too many watermarks, negative space, blank page',
+        'light': 'blurry, lowres, upscaled, artistic error, scan artifacts, jpeg artifacts, logo, '
+                 'too many watermarks, negative space, blank page',
+        'furry_focus': _FURRY_45,
+        'human_focus': 'blurry, lowres, upscaled, artistic error, film grain, scan artifacts, bad anatomy, bad hands, '
+                       'worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, halftone, '
+                       'multiple views, logo, too many watermarks, @_@, mismatched pupils, glowing eyes, '
+                       'negative space, blank page',
+    },
+    'nai-diffusion-4-full': {
+        'strong': 'blurry, lowres, error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, '
+                  'very displeasing, chromatic aberration, multiple views, logo, too many watermarks',
+        'light': 'blurry, lowres, error, worst quality, bad quality, jpeg artifacts, very displeasing',
+        'furry_focus': _FURRY_4,
+        'human_focus': 'blurry, lowres, error, film grain, scan artifacts, worst quality, bad quality, '
+                       'jpeg artifacts, very displeasing, chromatic aberration, multiple views, logo, '
+                       'too many watermarks, bad anatomy, bad hands',
+    },
+    'nai-diffusion-4-curated': {
+        'strong': 'blurry, lowres, error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, '
+                  'very displeasing, chromatic aberration, logo, dated, signature, multiple views, gigantic breasts',
+        'light': 'blurry, lowres, error, worst quality, bad quality, jpeg artifacts, very displeasing, logo, dated, '
+                 'signature',
+        'furry_focus': _FURRY_4,
+        'human_focus': 'blurry, lowres, error, film grain, scan artifacts, worst quality, bad quality, '
+                       'jpeg artifacts, very displeasing, chromatic aberration, logo, dated, signature, '
+                       'multiple views, gigantic breasts, bad anatomy, bad hands',
+    },
 }
-QUALITY = 'very aesthetic, masterpiece, no text'
+QUALITY = {
+    'nai-diffusion-5': 'very aesthetic, masterpiece, no text',
+    'nai-diffusion-4-5-full': 'location, very aesthetic, masterpiece, no text',
+    'nai-diffusion-4-5-curated': 'location, masterpiece, no text, -0.8::feet::, rating:general',
+    'nai-diffusion-4-full': 'no text, best quality, very aesthetic, absurdres',
+    'nai-diffusion-4-curated': 'rating:general, amazing quality, very aesthetic, absurdres',
+}
+
+
+def per_model(table, model):
+    """按模型取那一套:键是接口模型名的开头,长的先比(4-5 在 4 前面);认不出的按 V4.5 Full。"""
+    for key in sorted(table, key=len, reverse=True):
+        if model.startswith(key):
+            return table[key]
+    return table['nai-diffusion-4-5-full']
+
 
 # 面板上的模型名 → 接口的模型名;旧设置里存的接口名照样认。
 MODELS = {
@@ -61,12 +124,25 @@ MODELS = {
     'V4 Curated': 'nai-diffusion-4-curated',
 }
 
+# 面板上的负面预设、采样器写 NovelAI 网页上的名字;旧设置里存的接口名照样认。
+UC_NAMES = {'Light': 'light', 'Heavy': 'strong', 'Human Focus': 'human_focus', 'Furry Focus': 'furry_focus',
+            'None': 'none'}
+SAMPLERS = {
+    'Euler Ancestral': 'k_euler_ancestral',
+    'Euler': 'k_euler',
+    'DPM++ 2M': 'k_dpmpp_2m',
+    'DPM++ 2M SDE': 'k_dpmpp_2m_sde',
+    'DPM++ 2S Ancestral': 'k_dpmpp_2s_ancestral',
+    'DPM++ SDE': 'k_dpmpp_sde',
+}
+
 # 同一个账号同时只能出一张(多了回 429),一张一张来。
 _one = threading.Lock()
 
 
-def say(zh, en):
-    return en if EN else zh
+def say(zh, en, hant=None):
+    """照 Penna 的界面语言挑一句:英文、日文用英文,繁体中文用 hant(没写用简体)。"""
+    return en if EN else (hant or zh) if HANT else zh
 
 
 def join(*parts):
@@ -168,10 +244,11 @@ def reference(s):
     if not path:
         return {}
     if not os.path.isfile(path):
-        raise RuntimeError(say('参考图找不到:', 'Reference image not found: ') + path)
+        raise RuntimeError(say('参考图找不到:', 'Reference image not found: ', '找不到參考圖:') + path)
     if Image is None:
         raise RuntimeError(say('精准参考要先装 Pillow:pip install pillow',
-                               'Precise reference needs Pillow: pip install pillow'))
+                               'Precise reference needs Pillow: pip install pillow',
+                               '精準參考要先裝 Pillow:pip install pillow'))
     img = Image.open(path).convert('RGB')
     w, h = img.size
     canvas = (1024, 1536) if h > w else (1536, 1024) if w > h else (1472, 1472)
@@ -222,48 +299,71 @@ def setting(s, key, default=''):
 
 
 def payload(prompt, width, height, s, draft=None):
+    """出图请求,字段照 NovelAI 网页版现在发的写(对照 Aaalice233/Aaalice_NAI_Launcher 的请求)。"""
     model = str(setting(s, 'model', 'V4.5 Full'))
     model = MODELS.get(model, model)
     v5 = 'diffusion-5' in model
     w, h = size_of(width, height, s)
     seed = int(number(setting(s, 'seed', 0), 0, 0, 4294967295))
     preset = str(setting(s, 'uc_preset', 'light'))
-    preset = preset if preset in UC_INDEX else 'light'
+    preset = UC_NAMES.get(preset, preset)
+    preset = preset if preset in UC_ID else 'light'
     quality = on(s, 'quality')
     text, chars = characters(prompt, width, height, s, draft, 22 if v5 else 6)
     # 固定前后缀:每次出图都接上(画风、画师串这类)。
     text = join(clean(setting(s, 'prefix', '')), text, clean(setting(s, 'suffix', '')))
     if quality:
-        text = join(text, QUALITY)
-    negative = join(str(setting(s, 'uc', '')), UC_TAGS[preset])
+        text = join(text, per_model(QUALITY, model))
+    negative = join(str(setting(s, 'uc', '')), per_model(UC_TAGS, model).get(preset, ''))
     coords = any(c.get('center') for c in chars)
+    # 每个角色都要有一个位置:没指定的放画面正中(use_coords 关着时 NovelAI 不看它,但不能空着)。
+    centers = [c.get('center') or {'x': 0.5, 'y': 0.5} for c in chars]
+    sampler = str(setting(s, 'sampler', 'k_euler_ancestral'))
+    sampler = SAMPLERS.get(sampler, sampler)
 
-    def caption(t, key):
-        return {'caption': {'base_caption': t, 'char_captions': [
-            {'char_caption': c.get(key) or '', 'centers': [c['center']] if c.get('center') else []}
-            for c in chars]}, 'use_coords': coords, 'use_order': True}
+    def captions(key):
+        return [{'char_caption': c.get(key) or '', 'centers': [at]} for c, at in zip(chars, centers)]
 
     params = {
-        'params_version': 4 if v5 else 3,
+        'params_version': 4,
         'width': w,
         'height': h,
         'scale': number(setting(s, 'scale', 5), 5, 0, 10),
-        'sampler': str(setting(s, 'sampler', 'k_euler_ancestral')),
+        'sampler': sampler,
         'steps': int(number(setting(s, 'steps', 23), 23, 1, 50)),
         'seed': seed or random.randint(1, 2 ** 32 - 1),
         'n_samples': 1,
-        'ucPreset': UC_INDEX[preset],
-        'qualityToggle': quality,
-        'v4_prompt': caption(text, 'prompt'),
-        'v4_negative_prompt': caption(negative, 'negative'),
-        'cfg_rescale': number(setting(s, 'cfg_rescale', 0), 0, 0, 1),
+        'ucPresetId': UC_ID[preset],
+        'qualityPresetId': 'standard' if quality else 'none',
+        'autoSmea': False,
         'dynamic_thresholding': False,
-        'deliberate_euler_ancestral_bug': True,
-        'prefer_brownian': True,
+        'controlnet_strength': 1,
+        'legacy': False,
+        'add_original_image': True,
+        'cfg_rescale': number(setting(s, 'cfg_rescale', 0), 0, 0, 1),
+        'noise_schedule': 'karras',
+        'legacy_v3_extend': False,
+        'skip_cfg_above_sigma': None,
+        'use_coords': coords,
+        'normalize_reference_strength_multiple': True,
+        'inpaintImg2ImgStrength': 1,
+        'v4_prompt': {'caption': {'base_caption': text, 'char_captions': captions('prompt')},
+                      'use_coords': coords, 'use_order': True},
+        'v4_negative_prompt': {'caption': {'base_caption': negative, 'char_captions': captions('negative')},
+                               'legacy_uc': False},
+        'legacy_uc': False,
+        'characterPrompts': [{'prompt': c['prompt'], 'uc': c.get('negative') or '', 'center': at, 'enabled': True}
+                             for c, at in zip(chars, centers)],
+        'tag_hint_qt': 1 if quality else 0,
+        'tag_hint_uc_preset': UC_HINT[preset],
     }
-    if v5:
-        params['noise_schedule'] = 'karras'
-    params.update(reference(s))
+    if not v5:
+        params.update(reference(s))                 # V5 不支持精准参考,带上会被拒
+    params['negative_prompt' if negative else 'uc'] = negative
+    if sampler == 'k_euler_ancestral':
+        params['deliberate_euler_ancestral_bug'] = False
+        params['prefer_brownian'] = True
+    params['image_format'] = 'png'
     return {'input': text, 'model': model, 'action': 'generate', 'parameters': params}
 
 
@@ -276,9 +376,12 @@ def why(code, body):
     message = str(message)[:200]
     return {
         401: say('NovelAI 不认这个令牌:在「设置 → 实验性功能 → 插件」重新填 Persistent API Token',
-                 'NovelAI rejected the token: enter the Persistent API Token again'),
-        402: say('NovelAI 要订阅或 Anlas 不够:' + message, 'NovelAI needs a subscription or more Anlas: ' + message),
-        429: say('NovelAI 同时只能出一张,稍后再试', 'NovelAI allows one image at a time; try again shortly'),
+                 'NovelAI rejected the token: enter the Persistent API Token again',
+                 'NovelAI 不認這個令牌:在「設定 → 實驗性功能 → 外掛」重新填 Persistent API Token'),
+        402: say('NovelAI 要订阅或 Anlas 不够:' + message, 'NovelAI needs a subscription or more Anlas: ' + message,
+                 'NovelAI 要訂閱或 Anlas 不夠:' + message),
+        429: say('NovelAI 同时只能出一张,稍后再试', 'NovelAI allows one image at a time; try again shortly',
+                 'NovelAI 同時只能出一張,稍後再試'),
     }.get(code, f'NovelAI {code}: {message}')
 
 
@@ -315,7 +418,7 @@ def subscription(token):
     except urllib.error.HTTPError as e:
         raise RuntimeError(why(e.code, e.read().decode('utf-8', 'replace'))) from None
     except urllib.error.URLError as e:
-        raise RuntimeError(say('连不上 NovelAI:', 'Cannot reach NovelAI: ') + str(e.reason)) from None
+        raise RuntimeError(say('连不上 NovelAI:', 'Cannot reach NovelAI: ', '連不上 NovelAI:') + str(e.reason)) from None
 
 
 def hook_backend_status(settings=None, **_):
@@ -323,7 +426,8 @@ def hook_backend_status(settings=None, **_):
     s = settings or {}
     token = str(setting(s, 'token', os.environ.get('PENNA_SETTING_TOKEN', ''))).strip()
     if not token:
-        return {'text': say('先在设置页 NovelAI 卡片里填令牌', 'Enter the token in the NovelAI card in Settings first'),
+        return {'text': say('先在设置页 NovelAI 卡片里填令牌', 'Enter the token in the NovelAI card in Settings first',
+                            '先在設定頁 NovelAI 卡片裡填令牌'),
                 'warn': True}
     sub = subscription(token)
     left = sub.get('trainingStepsLeft') or {}
@@ -335,16 +439,25 @@ def hook_backend_status(settings=None, **_):
     model = MODELS.get(model, model)
     w, h = size_of(None, None, s)
     steps = int(number(setting(s, 'steps', 23), 23, 1, 50))
-    refs = 1 if str(setting(s, 'ref_image', '')).strip() else 0
+    has_ref = bool(str(setting(s, 'ref_image', '')).strip())
+    v5 = 'diffusion-5' in model
+    refs = 1 if has_ref and not v5 else 0
     price = cost(model, w, h, steps, refs, opus, bool(usage and usage.get('isNegative')))
-    parts = [f'Anlas {anlas:,}', TIERS.get(tier, '?') if sub.get('active') else say('未订阅', 'No plan')]
+    parts = [f'Anlas {anlas:,}', TIERS.get(tier, '?') if sub.get('active') else say('未订阅', 'No plan', '未訂閱')]
     if price is None:
-        parts.append(say('这张超过 140 Anlas,NovelAI 不接', 'Over 140 Anlas; NovelAI refuses it'))
+        parts.append(say('这张超过 140 Anlas,NovelAI 不接', 'Over 140 Anlas; NovelAI refuses it',
+                         '這張超過 140 Anlas,NovelAI 不接'))
     else:
-        parts.append(say('这张免费', 'This image is free') if price == 0
-                     else say(f'这张约 {price} Anlas', f'About {price} Anlas per image'))
-    if usage and 'diffusion-5' in model:
-        parts.append(say(f'V5 用量 {usage.get("percent", 0)}%', f'V5 usage {usage.get("percent", 0)}%'))
+        parts.append(say('这张免费', 'This image is free', '這張免費') if price == 0
+                     else say(f'这张约 {price} Anlas', f'About {price} Anlas per image', f'這張約 {price} Anlas'))
+    if usage and v5:
+        # usage.percent 是 Opus 的 V5 免费额度还剩百分之几(随时间回充);透支了(isNegative)这张照价扣 Anlas。
+        left = max(0, round(number(usage.get('percent'), 0, -1000, 1000)))
+        parts.append(say('V5 免费额度用完了', 'V5 free quota used up', 'V5 免費額度用完了') if usage.get('isNegative')
+                     else say(f'V5 免费额度剩 {left}%', f'V5 free quota {left}% left', f'V5 免費額度剩 {left}%'))
+    if has_ref and v5:
+        parts.append(say('V5 不支持精准参考,这张不用参考图', 'V5 has no precise reference; the image is ignored',
+                         'V5 不支援精準參考,這張不用參考圖'))
     return {'text': ' · '.join(parts), 'warn': price is None or price > anlas}
 
 
@@ -353,7 +466,8 @@ def hook_generate(prompt='', width=None, height=None, settings=None, draft=None,
     token = str(setting(s, 'token', os.environ.get('PENNA_SETTING_TOKEN', ''))).strip()
     if not token:
         raise RuntimeError(say('在「设置 → 实验性功能 → 插件」的 NovelAI 卡片里填 Persistent API Token',
-                               'Enter the Persistent API Token in the NovelAI card under Settings → Experimental → Plugins'))
+                               'Enter the Persistent API Token in the NovelAI card under Settings → Experimental → Plugins',
+                               '在「設定 → 實驗性功能 → 外掛」的 NovelAI 卡片裡填 Persistent API Token'))
     body = json.dumps(payload(prompt, width, height, s, draft)).encode()
     req = urllib.request.Request(BASE + '/ai/generate-image', data=body, method='POST', headers={
         'Authorization': 'Bearer ' + token,
@@ -367,14 +481,14 @@ def hook_generate(prompt='', width=None, height=None, settings=None, draft=None,
         except urllib.error.HTTPError as e:
             raise RuntimeError(why(e.code, e.read().decode('utf-8', 'replace'))) from None
         except urllib.error.URLError as e:
-            raise RuntimeError(say('连不上 NovelAI:', 'Cannot reach NovelAI: ') + str(e.reason)) from None
+            raise RuntimeError(say('连不上 NovelAI:', 'Cannot reach NovelAI: ', '連不上 NovelAI:') + str(e.reason)) from None
     # 回来的是一个 zip,里面是 image_0.png。
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             names = [n for n in z.namelist() if n.lower().endswith(('.png', '.webp', '.jpg'))]
             images = [z.read(n) for n in names]
     except zipfile.BadZipFile:
-        raise RuntimeError(say('NovelAI 返回的不是图片', 'NovelAI did not return an image')) from None
+        raise RuntimeError(say('NovelAI 返回的不是图片', 'NovelAI did not return an image', 'NovelAI 傳回的不是圖片')) from None
     os.makedirs(OUT, exist_ok=True)
     paths = []
     for i, img in enumerate(images):

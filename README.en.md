@@ -24,12 +24,12 @@ Penna feedback and discussion group on QQ (Chinese): **1136061419**
 
 ## Features
 
-* **Anlas and estimated cost**: the top of the panel shows your Anlas balance, plan, and the estimated cost of one image with the current settings. Opus images up to 1024×1024 and 28 steps show as free; V5 also shows the usage bar.
+* **Anlas and estimated cost**: the top of the panel shows your Anlas balance, plan, and the estimated cost of one image with the current settings. Opus images up to 1024×1024 and 28 steps show as free; V5 also shows how much of the Opus free quota is left.
 * **Models and sizes**: V5 / V4.5 / V4, Full and Curated, with common sizes; canvas sizes from Regional Control and Comic Storyboard take priority.
 * **Negative prompt**: a negative preset plus your own negative prompt.
 * **Fixed prefix & suffix**: added around every prompt, handy for style or artist tags.
 * **Character prompts**: add characters by hand with a position (**AI's choice** or a 5×5 grid) and a switch to disable them for now; 【角色·Name】 sections in Agent drafts and character boxes in Regional Control become character prompts automatically.
-* **Precise reference**: one reference image for character, or character and style, with strength and fidelity.
+* **Precise reference**: one reference image for character, or character and style, with strength and fidelity (V4.5; V5 does not support it, so the image is ignored there).
 * **Sampling**: steps, prompt guidance, sampler, seed and CFG rescale.
 * **Encrypted token**: the Persistent API Token is stored in Penna's encrypted keys.dat.
 
@@ -94,7 +94,7 @@ See [Releases](https://github.com/storyAura/Penna-NovelAI/releases). Plugins ins
 3. Precise reference asks for Pillow
    - Run `pip install pillow`, then click restart on the plugin card.
 4. Why does Opus still spend Anlas?
-   - Images over 1024×1024 pixels or 28 steps, precise reference (5 per reference image), and V5 with a negative usage bar all cost Anlas.
+   - Images over 1024×1024 pixels or 28 steps, precise reference (5 per reference image), and V5 once the free quota is used up all cost Anlas.
 
 ## Contributing
 
