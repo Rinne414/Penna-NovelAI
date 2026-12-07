@@ -308,7 +308,7 @@ def prep(jobs):
     if r.returncode == NO_PILLOW:
         print('没有 Pillow,装进', LIB, file=sys.stderr)
         pip = subprocess.run([sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check', '--no-input',
-                              '--target', LIB, 'pillow'], capture_output=True, timeout=300,
+                              '--target', LIB, 'pillow'], stdin=subprocess.DEVNULL, capture_output=True, timeout=300,
                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         if pip.returncode != 0:
             print(pip.stderr.decode('utf-8', 'replace')[-800:], file=sys.stderr)
